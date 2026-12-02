@@ -1,0 +1,10 @@
+.DS_Store
+
+# Claude Code: the shared vpm-design skill IS committed (.claude/skills/).
+# Only per-developer local config is ignored.
+.claude/settings.local.json
+.claude/local/
+.claude/worktrees/
+
+# Browser-automation scratch output (screenshots, console logs)
+.playwright-mcp/

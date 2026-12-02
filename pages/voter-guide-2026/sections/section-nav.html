@@ -1,0 +1,194 @@
+<!--
+  VPM Voter Guide — Section Nav (ACF)
+  ===================================
+  Election night: its own Code Block directly AFTER results-header-section.html.
+  Post-election: copied into recap-header.html (one block), not pasted separately.
+
+  Built for the post-election recap page (Nov. 2026; PASTE-ORDER.md "Post-election recap"):
+    #results        AP panel Code Block (results.html), below Latest Coverage
+    #whats-next     "What happens next" Article List row (set the id in the CMS)
+    #latest         "Latest Coverage" Article List row
+    #key-elections  "Who ran" Promo List (id set in the CMS)
+    #amendments     "The amendments, explained" Promo List
+    #video          VPM Video Coverage Code Block
+  The election-night links (#need-to-know, #faq) are gone with their sections.
+
+  CMS blocks without an id: a link with data-vg-heading finds the section whose h2 or
+  h3 starts with that text (any case; several headings separated by |) and gives it the id. Setting the id on the block in the CMS is
+  sturdier; a rename of the heading otherwise drops the link. A link whose section
+  isn't on the page is hidden, never left dead. Links sort into page order, and
+  re-sort when the AP panel moves.
+
+  With the results header above it, the script moves the nav up into the header, between
+  the title and the AP panel, so it isn't stranded below the full AP table.
+
+  A Code Block is too short a parent for position:sticky, so the script pins the nav
+  (class vg-pinned, CSS in recap-header.html) once it scrolls past the top.
+  Requires the shared <style> block from recap-header.html (or results-header-section.html) on the page.
+-->
+<div class="vpm-vg">
+  <div class="vg-section-nav-spacer" aria-hidden="true"></div>
+  <nav class="vg-section-nav" aria-label="Page sections">
+    <div class="vg-wrap vg-section-nav-inner">
+      <span class="vg-section-nav-label">On this page</span>
+      <ul>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#whats-next" data-vg-heading="What happens next">What's Next</a></li>
+        <li><a href="#latest" data-vg-heading="Latest Coverage|Election Coverage">Coverage</a></li>
+        <li><a href="#key-elections" data-vg-heading="Who ran">Who Ran</a></li>
+        <li><a href="#amendments" data-vg-heading="The amendments, explained">Amendments</a></li>
+        <li><a href="#video">Video</a></li>
+      </ul>
+    </div>
+  </nav>
+</div>
+
+<script>
+  (function () {
+    var script = document.currentScript;
+    var wrap = script && script.previousElementSibling;
+    var nav = wrap && wrap.querySelector('.vg-section-nav');
+    if (!nav) return;
+    var spacer = wrap.querySelector('.vg-section-nav-spacer');
+    var list = nav.querySelector('ul');
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function idOf(a) { return a.getAttribute('href').slice(1); }
+    function target(a) { return document.getElementById(idOf(a)); }
+
+    function norm(t) { return t.replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+    // Give un-ided CMS blocks the id their link expects, by heading text: a match is a
+    // heading that starts with one of the link's |-separated names, in any case, so
+    // "Latest Election Coverage from VPM" matches "Latest Election Coverage".
+    function claimIds() {
+      links.forEach(function (a) {
+        var names = (a.getAttribute('data-vg-heading') || '').split('|').map(norm).filter(Boolean);
+        if (!names.length || target(a)) return;
+        var heads = document.querySelectorAll('section.page-section h2, section.page-section h3:not(.page-article-title):not(.page-promo-title)');
+        for (var i = 0; i < heads.length; i++) {
+          var h = norm(heads[i].textContent);
+          if (!names.some(function (n) { return h.indexOf(n) === 0; })) continue;
+          var sec = heads[i].closest('section.page-section');
+          if (sec && !sec.id) { sec.id = idOf(a); return; }
+        }
+      });
+    }
+
+    // Hide links with no section, and links to sections already in view: the one right
+    // under the nav (Results, until the 1 p.m. move) and any that start beside or above
+    // it (a sidebar Latest Coverage list). Put the rest in page order.
+    function sortLinks() {
+      var navTop = wrap.getBoundingClientRect().top;
+      var shown = links.filter(function (a) {
+        var t = target(a);
+        var ok = !!t && wrap.nextElementSibling !== t && t.getBoundingClientRect().top > navTop;
+        a.parentNode.style.display = ok ? '' : 'none'; // not [hidden]: a host li{display} beats it
+        return ok;
+      });
+      shown.sort(function (a, b) {
+        return target(a).compareDocumentPosition(target(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+      });
+      shown.forEach(function (a) { list.appendChild(a.parentNode); });
+      wrap.style.display = shown.length < 2 ? 'none' : '';
+      fit();
+    }
+
+    // In a narrow column, drop the "On this page" label before the links clip.
+    function fit() {
+      nav.classList.remove('vg-tight');
+      nav.classList.toggle('vg-tight', list.scrollWidth > list.clientWidth + 1);
+    }
+
+    // Pin to the top once the nav's own spot has scrolled past.
+    function pin() {
+      var past = (spacer.classList.contains('vg-pinned') ? spacer : nav).getBoundingClientRect().top < 0;
+      if (past) spacer.style.height = nav.offsetHeight + 'px';
+      if (past === nav.classList.contains('vg-pinned')) return;
+      nav.classList.toggle('vg-pinned', past);
+      spacer.classList.toggle('vg-pinned', past);
+      fit(); // pinned, the bar is page-wide
+    }
+
+    // Smooth scroll that stops below the pinned nav. Done in JS rather than a global
+    // `html{scroll-behavior:smooth}`, which would leak out and change the whole site.
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var t = target(a);
+        if (!t) return;
+        e.preventDefault();
+        var start = window.pageYOffset;
+        var top = t.getBoundingClientRect().top + start - nav.offsetHeight - 8;
+        window.scrollTo({ top: top, behavior: (reduce && reduce.matches) ? 'auto' : 'smooth' });
+        // Some browsers drop a smooth scroll (seen in Chrome's phone emulation); jump instead.
+        setTimeout(function () {
+          if (window.pageYOffset === start && Math.abs(top - start) > 2) window.scrollTo(0, top);
+        }, 400);
+        history.replaceState(null, '', '#' + idOf(a));
+      });
+    });
+
+    var visible = {};
+    var observer;
+    function setActive() {
+      var current = null;
+      // the LAST section in the activation band: the incoming one is where the reader is
+      links.forEach(function (a) {
+        var t = target(a);
+        if (t && visible[t.id] && (!current || t.getBoundingClientRect().top > current.getBoundingClientRect().top)) current = t;
+      });
+      links.forEach(function (a) {
+        var on = !!current && idOf(a) === current.id;
+        a.classList.toggle('vg-active', on);
+        // on a phone the list scrolls sideways: keep the highlighted link in view
+        if (!on) return;
+        var r = a.getBoundingClientRect(), box = list.getBoundingClientRect();
+        if (r.left < box.left) list.scrollLeft += r.left - box.left - 8;
+        else if (r.right > box.right) list.scrollLeft += r.right - box.right + 8;
+      });
+    }
+    function spy() {
+      if (!('IntersectionObserver' in window)) return;
+      if (observer) observer.disconnect();
+      visible = {};
+      // thin band just under the pinned nav, so the highlight is the section under it
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          visible[e.target.id] = e.isIntersecting && e.intersectionRect.height > 0;
+        });
+        setActive();
+      }, { rootMargin: '-64px 0px -70% 0px', threshold: 0 });
+      links.forEach(function (a) { var t = target(a); if (t) observer.observe(t); });
+    }
+
+    // Under the results header, sit between the title and the AP panel: pasted as its own
+    // block the nav would land below the whole AP table, thousands of pixels down.
+    function tuckUnderTitle() {
+      var heads = document.querySelectorAll('.vpm-vg.vg-header .vg-results-top');
+      for (var i = heads.length - 1; i >= 0; i--) {
+        if (heads[i].compareDocumentPosition(wrap) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          wrap.classList.add('vg-nav-in-hero');
+          heads[i].parentNode.insertBefore(wrap, heads[i].nextSibling);
+          return;
+        }
+      }
+    }
+
+    // The sections live in later blocks, so wire up once the page is parsed.
+    function init() {
+      tuckUnderTitle();
+      claimIds();
+      sortLinks();
+      spy();
+      pin();
+      if (document.fonts) document.fonts.ready.then(fit); // web fonts change link widths
+      window.addEventListener('scroll', pin, { passive: true });
+      // columns stack on phones, which can move a sidebar section below the nav
+      window.addEventListener('resize', function () { sortLinks(); pin(); });
+    }
+    document.addEventListener('vg:results-moved', function () { sortLinks(); spy(); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+</script>

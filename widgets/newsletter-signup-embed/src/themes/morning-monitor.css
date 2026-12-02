@@ -1,0 +1,84 @@
+/* ── Morning Monitor ──
+   --mm-bg/--mm-circle map the Figma comp's off-palette blues (#C1E2FF, #0952A2 — neither
+   exists in tokens.css) to the nearest real brand tokens (--vpm-blue-100, --vpm-blue-600),
+   matching the popup widget's mapping (see vpm-morning-monitor-popup). */
+.vpm-nls--mm {
+  --vpm-dark-blue: #003865;
+  --mm-bg:     #D6E8F6; /* --vpm-blue-100 */
+  --mm-circle: #0B4F85; /* --vpm-blue-600 */
+  --nls-display:   'IBM Plex Sans Condensed', Arial, sans-serif;
+  --nls-focus:     var(--mm-circle);
+  --nls-ring:    var(--vpm-dark-blue);
+  --nls-btn-bg:    var(--vpm-dark-blue);
+  --nls-btn-fg:    #fff;
+  --nls-btn-hover: #00294a;
+  --nls-privacy:   #5A6470; /* --vpm-gray-600 (--fg-muted): 4.8:1 on --mm-bg; old #777 was 3.6:1 */
+}
+
+/* Sentence case per VPM voice canon — uppercase is reserved for eyebrows and CTA buttons,
+   not headlines. */
+.vpm-nls--mm .vpm-nls__title {
+  font-family: var(--nls-display);
+  font-weight: 700;
+  color: var(--vpm-dark-blue);
+}
+
+/* One card at every width. Wide: the logo lockup sits inside a dark-blue pill (flush left,
+   huge right-side radius) so the white/yellow logo text has a dark background to read
+   against, with the headline and form beside it. */
+.vpm-nls--mm .vpm-nls__card {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  align-items: stretch;
+  background: var(--mm-bg);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.vpm-nls--mm .vpm-nls__aside {
+  background: var(--mm-circle);
+  border-radius: 0 9999px 9999px 0;
+  padding: 40px 48px 40px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.vpm-nls--mm .vpm-nls__aside img { max-width: 190px; margin-bottom: 16px; }
+.vpm-nls--mm .vpm-nls__aside p {
+  color: var(--vpm-white);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 260px;
+  font-weight: 600;
+}
+.vpm-nls--mm .vpm-nls__main {
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.vpm-nls--mm .vpm-nls__main .vpm-nls__title { font-size: 28px; line-height: 1.15; }
+
+/* Mid-width columns (the old Inline size): smaller pill, tighter padding. */
+@container vpm-nls (max-width: 799px) {
+  .vpm-nls--mm .vpm-nls__card { grid-template-columns: minmax(180px, 230px) 1fr; }
+  .vpm-nls--mm .vpm-nls__aside { padding: 24px 32px 24px 20px; }
+  .vpm-nls--mm .vpm-nls__aside img { max-width: 150px; margin-bottom: 12px; }
+  .vpm-nls--mm .vpm-nls__aside p { font-size: 13px; }
+  .vpm-nls--mm .vpm-nls__main { padding: 24px 28px; gap: 12px; }
+  .vpm-nls--mm .vpm-nls__main .vpm-nls__title { font-size: 22px; }
+}
+
+/* Narrow columns (sidebars, phones): the pill becomes a rounded-bottom band above the form. */
+@container vpm-nls (max-width: 599px) {
+  .vpm-nls--mm .vpm-nls__card { grid-template-columns: 1fr; }
+  .vpm-nls--mm .vpm-nls__aside {
+    border-radius: 0 0 50% 50% / 0 0 32px 32px;
+    padding: 28px 24px 40px;
+    align-items: center;
+    text-align: center;
+  }
+  .vpm-nls--mm .vpm-nls__aside img { max-width: 170px; }
+  .vpm-nls--mm .vpm-nls__main { padding: 24px; }
+}
